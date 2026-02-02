@@ -1,0 +1,99 @@
+# ================================
+# S3-Browser Permission Configuration
+# ================================
+# This file is the source of truth for all access control
+# Changes to this file trigger automatic sync to Redis
+
+version: "1.0"
+updated_at: "2024-02-02T10:00:00Z"
+
+# ================================
+# Role-based permissions
+# ================================
+roles:
+  # Administrators have full system access
+  admin:
+    priority: 100
+    permissions:
+      - path: "*"
+        level: OWNER
+        description: "Full system access"
+
+  # Engineering team
+  engineering:
+    priority: 50
+    permissions:
+      - path: "shared/engineering/*"
+        level: EDITOR
+        description: "Engineering shared folder"
+      - path: "projects/*"
+        level: EDITOR
+        description: "All projects access"
+      - path: "shared/public/*"
+        level: VIEWER
+        description: "Public shared folder"
+
+  # Marketing team
+  marketing:
+    priority: 50
+    permissions:
+      - path: "shared/marketing/*"
+        level: EDITOR
+        description: "Marketing shared folder"
+      - path: "projects/campaigns/*"
+        level: EDITOR
+        description: "Campaign projects"
+      - path: "shared/public/*"
+        level: VIEWER
+        description: "Public shared folder"
+
+  # Standard employee
+  employee:
+    priority: 10
+    permissions:
+      - path: "shared/public/*"
+        level: VIEWER
+        description: "Public shared folder read access"
+
+# ================================
+# User-specific overrides
+# ================================
+# Higher priority than roles (80 > 50)
+users:
+  # Example user with special project access
+  john@company.com:
+    priority: 80
+    permissions:
+      - path: "projects/secret-alpha/*"
+        level: OWNER
+        description: "Secret Alpha project owner"
+      - path: "shared/marketing/*"
+        level: OWNER
+        description: "Marketing folder owner override"
+
+  # Example user with editor access to secret project
+  jane@company.com:
+    priority: 80
+    permissions:
+      - path: "projects/secret-alpha/*"
+        level: EDITOR
+        description: "Secret Alpha project editor"
+
+# ================================
+# Default permissions
+# ================================
+# Applied to all authenticated users
+defaults:
+  authenticated:
+    permissions:
+      - path: "shared/public/*"
+        level: VIEWER
+        description: "Everyone can view public shared files"
+
+# ================================
+# Notes
+# ================================
+# - Home directory is auto-granted: every user gets OWNER to home/${username}/*
+# - Path matching uses prefix matching with wildcard support
+# - Higher priority wins when multiple rules match
+# - Admin role (priority 100) overrides everything

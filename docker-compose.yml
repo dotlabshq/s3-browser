@@ -1,0 +1,74 @@
+# ================================
+# S3-Browser - Docker Compose
+# ================================
+# Development environment with MinIO and Redis
+
+services:
+  # Next.js App (Production)
+  app:
+    image: dotlabshq/s3-browser:0.2.0
+    container_name: s3browser-app
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      - NODE_ENV=production
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=your-nextauth-secret-min-32-chars
+      - AUTH_TRUST_HOST=true
+      - ZITADEL_ISSUER=https://your-zitadel-instance.zitadel.cloud
+      - ZITADEL_CLIENT_ID=your-zitadel-client-id
+      - ZITADEL_CLIENT_SECRET=your-zitadel-client-secret
+      - S3_ENDPOINT=http://minio:9000
+      - S3_REGION=us-east-1
+      - S3_ACCESS_KEY_ID=minioadmin
+      - S3_SECRET_ACCESS_KEY=minioadmin
+      - S3_BUCKET_USER_FILES=user-files
+      - S3_BUCKET_SHARED_FILES=shared-files
+      - S3_BUCKET_TEMP_UPLOADS=temp-uploads
+      - REDIS_URL=redis://redis:6379
+
+  # MinIO (S3-compatible storage)
+  minio:
+    image: minio/minio:latest
+    container_name: s3browser-minio
+    ports:
+      - "9000:9000"  # API
+      - "9001:9001"  # Console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: s3browser-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  minio-data:
+    driver: local
+  redis-data:
+    driver: local
+
+networks:
+  default:
+    name: s3browser-network
