@@ -125,10 +125,10 @@ export async function POST(request: NextRequest) {
       contentType,
       expiresIn: 3600,
       metadata: {
-        "x-amz-meta-owner-id": user.id,
-        "x-amz-meta-owner-username": user.username,
-        "x-amz-meta-created-at": new Date().toISOString(),
-        "x-amz-meta-original-name": fileName,
+        "owner-id": user.id,
+        "owner-username": user.username,
+        "created-at": new Date().toISOString(),
+        "original-name": fileName,
       },
     });
 

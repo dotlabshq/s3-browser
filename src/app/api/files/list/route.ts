@@ -4,10 +4,17 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { listFiles } from "@/services/s3Service";
+import { listFiles, pathExists } from "@/services/s3Service";
 import { checkPermission, getPermissionLevel } from "@/services/permissionService";
 import { audit } from "@/services/auditService";
 import type { ApiResponse, PaginatedResponse, FileItem } from "@/types";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const noStoreHeaders = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+};
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,6 +60,17 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (path && !(await pathExists(path))) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: "Folder not found",
+          message: "This folder does not exist or has been moved.",
+        },
+        { status: 404, headers: noStoreHeaders }
+      );
+    }
+
     // List files
     const result = await listFiles(path, { maxItems, continuationToken });
 
@@ -72,14 +90,17 @@ export async function GET(request: NextRequest) {
     // Log audit
     await audit.list(user.id, user.username, path);
 
-    return NextResponse.json<ApiResponse<PaginatedResponse<FileItem>>>({
-      success: true,
-      data: {
-        items: enrichedItems,
-        nextContinuationToken: result.nextContinuationToken,
-        hasMore: result.hasMore,
+    return NextResponse.json<ApiResponse<PaginatedResponse<FileItem>>>(
+      {
+        success: true,
+        data: {
+          items: enrichedItems,
+          nextContinuationToken: result.nextContinuationToken,
+          hasMore: result.hasMore,
+        },
       },
-    });
+      { headers: noStoreHeaders }
+    );
   } catch (error) {
     console.error("[API] List files error:", error);
     return NextResponse.json<ApiResponse>(

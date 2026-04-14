@@ -27,7 +27,7 @@ export default async function ExplorerPage({ params }: ExplorerPageProps) {
   const explorerPath = currentPath || defaultPath;
 
   return (
-    <div className="h-[calc(100vh-8rem)] bg-card rounded-lg border shadow-sm">
+    <div className="h-[calc(100dvh-5.5rem)] overflow-hidden rounded-md border bg-card shadow-sm sm:h-[calc(100dvh-7rem)]">
       <FileExplorer initialPath={explorerPath} />
     </div>
   );

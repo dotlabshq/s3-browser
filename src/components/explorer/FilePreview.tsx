@@ -5,7 +5,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Download, ZoomIn, ZoomOut, RotateCw, Loader2, AlertCircle } from "lucide-react";
+import { Download, ZoomIn, ZoomOut, RotateCw, Loader2, AlertCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { FileItem } from "@/types";
-import { cn } from "@/lib/utils";
 
 interface FilePreviewProps {
   item: FileItem | null;
@@ -105,20 +104,21 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[90vw] max-h-[90vh] w-full h-full flex flex-col p-0 gap-0">
+      <DialogContent className="left-0 top-0 h-[100dvh] max-h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none p-0 sm:left-[50%] sm:top-[50%] sm:h-[90vh] sm:max-h-[90vh] sm:w-full sm:max-w-[90vw] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg">
         {/* Header */}
-        <DialogHeader className="flex-shrink-0 flex flex-row items-center justify-between p-4 border-b">
-          <DialogTitle className="truncate pr-4">
-            {item?.name || "Preview"}
-          </DialogTitle>
-          <div className="flex items-center gap-2">
+        <DialogHeader className="flex-shrink-0 border-b p-3 pr-12 text-left sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <DialogTitle className="min-w-0 truncate pr-2 text-base sm:text-lg">
+              {item?.name || "Preview"}
+            </DialogTitle>
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Zoom controls (for images) */}
             {previewType === "image" && previewUrl && (
               <>
                 <Button variant="ghost" size="icon" onClick={handleZoomOut} title="Zoom out">
                   <ZoomOut className="h-4 w-4" />
                 </Button>
-                <span className="text-sm text-muted-foreground w-12 text-center">
+                <span className="w-12 text-center text-sm text-muted-foreground">
                   {Math.round(zoom * 100)}%
                 </span>
                 <Button variant="ghost" size="icon" onClick={handleZoomIn} title="Zoom in">
@@ -127,7 +127,7 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
                 <Button variant="ghost" size="icon" onClick={handleRotate} title="Rotate">
                   <RotateCw className="h-4 w-4" />
                 </Button>
-                <div className="w-px h-6 bg-border mx-2" />
+                <div className="mx-1 h-6 w-px bg-border sm:mx-2" />
               </>
             )}
             {/* Download button */}
@@ -141,14 +141,15 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
                 }}
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download
+                <span className="hidden sm:inline">Download</span>
               </Button>
             )}
+            </div>
           </div>
         </DialogHeader>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto flex items-center justify-center bg-muted/30 p-4">
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/30 p-3 sm:p-4">
           {isLoading && (
             <div className="flex flex-col items-center gap-4 text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin" />
@@ -168,7 +169,7 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
 
           {previewUrl && previewType === "image" && (
             <div
-              className="transition-transform duration-200 ease-out"
+              className="max-w-full transition-transform duration-200 ease-out"
               style={{
                 transform: `scale(${zoom}) rotate(${rotation}deg)`,
               }}
@@ -177,7 +178,7 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
               <img
                 src={previewUrl}
                 alt={item?.name || "Preview"}
-                className="max-w-full max-h-[calc(90vh-120px)] object-contain rounded-lg shadow-lg"
+                className="max-h-[calc(100dvh-140px)] max-w-full rounded-lg object-contain shadow-lg sm:max-h-[calc(90vh-120px)]"
                 onError={() => setError("Failed to load image")}
               />
             </div>
@@ -186,7 +187,7 @@ export function FilePreview({ item, isOpen, onClose, onDownload }: FilePreviewPr
           {previewUrl && previewType === "pdf" && (
             <iframe
               src={previewUrl}
-              className="w-full h-full min-h-[calc(90vh-120px)] rounded-lg border"
+              className="h-full min-h-[calc(100dvh-140px)] w-full rounded-lg border sm:min-h-[calc(90vh-120px)]"
               title={item?.name || "PDF Preview"}
             />
           )}

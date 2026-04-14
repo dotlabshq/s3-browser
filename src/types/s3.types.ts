@@ -32,17 +32,17 @@ export type {
  */
 export interface S3ObjectMetadata {
   /** Original uploader's user ID */
-  "x-amz-meta-owner-id"?: string;
+  "owner-id"?: string;
   /** Original uploader's username */
-  "x-amz-meta-owner-username"?: string;
+  "owner-username"?: string;
   /** Upload timestamp */
-  "x-amz-meta-created-at"?: string;
+  "created-at"?: string;
   /** Original file name (if different from key) */
-  "x-amz-meta-original-name"?: string;
+  "original-name"?: string;
   /** Content hash for integrity */
-  "x-amz-meta-content-hash"?: string;
+  "content-hash"?: string;
   /** Custom tags */
-  "x-amz-meta-tags"?: string;
+  tags?: string;
 }
 
 /**
