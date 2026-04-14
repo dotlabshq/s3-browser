@@ -6,7 +6,8 @@
 // Or: npm run sync-permissions
 
 import { config } from "dotenv";
-config({ path: ".env.local" });
+config({ path: ".env" });
+config({ path: ".env.local", override: true });
 
 import { syncPermissions, validatePermissionsFile } from "../src/services/syncService";
 import { disconnectRedis } from "../src/lib/redis";

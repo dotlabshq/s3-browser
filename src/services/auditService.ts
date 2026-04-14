@@ -56,7 +56,6 @@ export async function logAudit(
     metadata?: Record<string, unknown>;
   } = {}
 ): Promise<AuditLogEntry> {
-  const redis = getRedisClient();
   const now = new Date();
   const timestamp = now.getTime();
 
@@ -76,27 +75,34 @@ export async function logAudit(
   // Serialize entry
   const serialized = JSON.stringify(entry);
 
-  // Store entry details with TTL
-  await redis.setex(AuditKeys.entry(entry.id), TTL.AUDIT_LOG, serialized);
+  try {
+    const redis = getRedisClient();
 
-  // Add to user's audit log
-  await addToSortedSet(
-    AuditKeys.userLog(userId),
-    timestamp,
-    entry.id,
-    MAX_USER_AUDIT_ENTRIES
-  );
+    // Store entry details with TTL
+    await redis.setex(AuditKeys.entry(entry.id), TTL.AUDIT_LOG, serialized);
 
-  // Add to global audit log
-  await addToSortedSet(
-    AuditKeys.globalLog(),
-    timestamp,
-    entry.id,
-    MAX_GLOBAL_AUDIT_ENTRIES
-  );
+    // Add to user's audit log
+    await addToSortedSet(
+      AuditKeys.userLog(userId),
+      timestamp,
+      entry.id,
+      MAX_USER_AUDIT_ENTRIES
+    );
 
-  // Add to path-specific log (for tracking file history)
-  await addToSortedSet(AuditKeys.pathLog(path), timestamp, entry.id, 100);
+    // Add to global audit log
+    await addToSortedSet(
+      AuditKeys.globalLog(),
+      timestamp,
+      entry.id,
+      MAX_GLOBAL_AUDIT_ENTRIES
+    );
+
+    // Add to path-specific log (for tracking file history)
+    await addToSortedSet(AuditKeys.pathLog(path), timestamp, entry.id, 100);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[Audit] Redis logging skipped: ${message}`);
+  }
 
   console.log(
     `[Audit] ${username} ${operation} ${path}${entry.success ? "" : " (FAILED)"}`

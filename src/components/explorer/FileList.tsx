@@ -14,6 +14,7 @@ interface FileListProps {
   onDownload?: (item: FileItemType) => void;
   onDelete?: (item: FileItemType) => void;
   onRename?: (item: FileItemType) => void;
+  onMove?: (item: FileItemType) => void;
   onPreview?: (item: FileItemType) => void;
   selectedItem?: FileItemType | null;
   onSelectItem?: (item: FileItemType | null) => void;
@@ -25,6 +26,7 @@ export function FileList({
   onDownload,
   onDelete,
   onRename,
+  onMove,
   onPreview,
   selectedItem,
   onSelectItem,
@@ -35,7 +37,7 @@ export function FileList({
         {[...Array(5)].map((_, i) => (
           <div
             key={i}
-            className="h-16 bg-muted/50 rounded-lg animate-pulse"
+            className="h-20 animate-pulse rounded-md bg-muted/50 md:h-16"
           />
         ))}
       </div>
@@ -44,10 +46,10 @@ export function FileList({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-        <FolderOpen className="h-16 w-16 mb-4 opacity-50" />
-        <p className="text-lg font-medium">This folder is empty</p>
-        <p className="text-sm">Upload files or create a new folder to get started</p>
+      <div className="flex min-h-64 flex-col items-center justify-center px-4 py-12 text-center text-muted-foreground sm:py-16">
+        <FolderOpen className="mb-4 h-12 w-12 opacity-50 sm:h-16 sm:w-16" />
+        <p className="text-base font-medium sm:text-lg">This folder is empty</p>
+        <p className="max-w-sm text-sm">Upload files or create a new folder to get started</p>
       </div>
     );
   }
@@ -61,7 +63,7 @@ export function FileList({
   });
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {sortedItems.map((item) => (
         <FileItem
           key={item.key}
@@ -69,6 +71,7 @@ export function FileList({
           onDownload={onDownload}
           onDelete={onDelete}
           onRename={onRename}
+          onMove={onMove}
           onPreview={onPreview}
           isSelected={selectedItem?.key === item.key}
           onSelect={onSelectItem}

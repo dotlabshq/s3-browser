@@ -4,6 +4,11 @@
 
 import { getRedisClient, redisKey, TTL } from "@/lib/redis";
 
+function logCacheWarning(operation: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  console.warn(`[Cache] ${operation} skipped: ${message}`);
+}
+
 /**
  * Cache key generators
  */
@@ -47,8 +52,14 @@ export const CacheKeys = {
  * Get a cached value
  */
 export async function getCache<T>(key: string): Promise<T | null> {
-  const redis = getRedisClient();
-  const value = await redis.get(key);
+  let value: string | null;
+  try {
+    const redis = getRedisClient();
+    value = await redis.get(key);
+  } catch (error) {
+    logCacheWarning("get", error);
+    return null;
+  }
 
   if (!value) return null;
 
@@ -67,13 +78,17 @@ export async function setCache<T>(
   value: T,
   ttlSeconds: number = TTL.PERMISSION_CACHE
 ): Promise<void> {
-  const redis = getRedisClient();
   const serialized = typeof value === "string" ? value : JSON.stringify(value);
 
-  if (ttlSeconds > 0) {
-    await redis.setex(key, ttlSeconds, serialized);
-  } else {
-    await redis.set(key, serialized);
+  try {
+    const redis = getRedisClient();
+    if (ttlSeconds > 0) {
+      await redis.setex(key, ttlSeconds, serialized);
+    } else {
+      await redis.set(key, serialized);
+    }
+  } catch (error) {
+    logCacheWarning("set", error);
   }
 }
 
@@ -81,20 +96,35 @@ export async function setCache<T>(
  * Delete a cached value
  */
 export async function deleteCache(key: string): Promise<void> {
-  const redis = getRedisClient();
-  await redis.del(key);
+  try {
+    const redis = getRedisClient();
+    await redis.del(key);
+  } catch (error) {
+    logCacheWarning("delete", error);
+  }
 }
 
 /**
  * Delete multiple cached values by pattern
  */
 export async function deleteCachePattern(pattern: string): Promise<number> {
+  let keys: string[];
   const redis = getRedisClient();
-  const keys = await redis.keys(pattern);
+  try {
+    keys = await redis.keys(pattern);
+  } catch (error) {
+    logCacheWarning("delete pattern", error);
+    return 0;
+  }
 
   if (keys.length === 0) return 0;
 
-  await redis.del(...keys);
+  try {
+    await redis.del(...keys);
+  } catch (error) {
+    logCacheWarning("delete pattern", error);
+    return 0;
+  }
   return keys.length;
 }
 
@@ -165,14 +195,17 @@ export async function setHashMultiple(
   data: Record<string, string>,
   ttlSeconds?: number
 ): Promise<void> {
-  const redis = getRedisClient();
-
   if (Object.keys(data).length === 0) return;
 
-  await redis.hset(key, data);
+  try {
+    const redis = getRedisClient();
+    await redis.hset(key, data);
 
-  if (ttlSeconds && ttlSeconds > 0) {
-    await redis.expire(key, ttlSeconds);
+    if (ttlSeconds && ttlSeconds > 0) {
+      await redis.expire(key, ttlSeconds);
+    }
+  } catch (error) {
+    logCacheWarning("hash set", error);
   }
 }
 
@@ -182,8 +215,14 @@ export async function setHashMultiple(
 export async function getHashAll(
   key: string
 ): Promise<Record<string, string> | null> {
-  const redis = getRedisClient();
-  const data = await redis.hgetall(key);
+  let data: Record<string, string>;
+  try {
+    const redis = getRedisClient();
+    data = await redis.hgetall(key);
+  } catch (error) {
+    logCacheWarning("hash get", error);
+    return null;
+  }
 
   if (!data || Object.keys(data).length === 0) {
     return null;
@@ -199,8 +238,13 @@ export async function getHashField(
   key: string,
   field: string
 ): Promise<string | null> {
-  const redis = getRedisClient();
-  return redis.hget(key, field);
+  try {
+    const redis = getRedisClient();
+    return redis.hget(key, field);
+  } catch (error) {
+    logCacheWarning("hash field get", error);
+    return null;
+  }
 }
 
 /**
@@ -212,13 +256,16 @@ export async function addToSortedSet(
   member: string,
   maxSize?: number
 ): Promise<void> {
-  const redis = getRedisClient();
+  try {
+    const redis = getRedisClient();
+    await redis.zadd(key, score, member);
 
-  await redis.zadd(key, score, member);
-
-  // Trim to max size if specified
-  if (maxSize) {
-    await redis.zremrangebyrank(key, 0, -(maxSize + 1));
+    // Trim to max size if specified
+    if (maxSize) {
+      await redis.zremrangebyrank(key, 0, -(maxSize + 1));
+    }
+  } catch (error) {
+    logCacheWarning("sorted set add", error);
   }
 }
 
@@ -231,13 +278,17 @@ export async function getSortedSetRange(
   stop: number,
   withScores: boolean = false
 ): Promise<string[]> {
-  const redis = getRedisClient();
+  try {
+    const redis = getRedisClient();
+    if (withScores) {
+      return redis.zrange(key, start, stop, "WITHSCORES");
+    }
 
-  if (withScores) {
-    return redis.zrange(key, start, stop, "WITHSCORES");
+    return redis.zrange(key, start, stop);
+  } catch (error) {
+    logCacheWarning("sorted set range", error);
+    return [];
   }
-
-  return redis.zrange(key, start, stop);
 }
 
 /**

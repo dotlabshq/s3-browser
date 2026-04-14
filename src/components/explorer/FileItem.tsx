@@ -4,7 +4,6 @@
 
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   File,
@@ -12,12 +11,12 @@ import {
   Download,
   Trash2,
   Edit3,
-  MoreVertical,
   FileText,
   FileImage,
   FileArchive,
   FileSpreadsheet,
   Eye,
+  MoveRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PermissionBadge } from "./PermissionBadge";
@@ -29,6 +28,7 @@ interface FileItemProps {
   onDownload?: (item: FileItemType) => void;
   onDelete?: (item: FileItemType) => void;
   onRename?: (item: FileItemType) => void;
+  onMove?: (item: FileItemType) => void;
   onPreview?: (item: FileItemType) => void;
   isSelected?: boolean;
   onSelect?: (item: FileItemType) => void;
@@ -48,7 +48,13 @@ function isPreviewable(fileName: string): boolean {
 /**
  * Get icon for file type
  */
-function getFileIcon(fileName: string) {
+function FileTypeIcon({
+  fileName,
+  className,
+}: {
+  fileName: string;
+  className?: string;
+}) {
   const ext = fileName.split(".").pop()?.toLowerCase();
 
   switch (ext) {
@@ -57,26 +63,26 @@ function getFileIcon(fileName: string) {
     case "docx":
     case "txt":
     case "md":
-      return FileText;
+      return <FileText className={className} />;
     case "jpg":
     case "jpeg":
     case "png":
     case "gif":
     case "svg":
     case "webp":
-      return FileImage;
+      return <FileImage className={className} />;
     case "zip":
     case "rar":
     case "7z":
     case "tar":
     case "gz":
-      return FileArchive;
+      return <FileArchive className={className} />;
     case "xls":
     case "xlsx":
     case "csv":
-      return FileSpreadsheet;
+      return <FileSpreadsheet className={className} />;
     default:
-      return File;
+      return <File className={className} />;
   }
 }
 
@@ -111,46 +117,48 @@ export function FileItem({
   onDownload,
   onDelete,
   onRename,
+  onMove,
   onPreview,
   isSelected,
   onSelect,
 }: FileItemProps) {
-  const [isHovered, setIsHovered] = useState(false);
-
   const isFolder = item.type === "folder";
-  const Icon = isFolder ? Folder : getFileIcon(item.name);
   const canEdit = item.permissionLevel === "EDITOR" || item.permissionLevel === "OWNER";
   const canDelete = item.permissionLevel === "OWNER";
   const canPreview = !isFolder && isPreviewable(item.name);
+  const iconClassName = cn(
+    "h-7 w-7 sm:h-8 sm:w-8",
+    isFolder ? "text-blue-500" : "text-gray-500"
+  );
 
   const content = (
     <div
       className={cn(
-        "group flex items-center gap-4 p-3 rounded-lg transition-colors",
-        "hover:bg-accent cursor-pointer",
-        isSelected && "bg-accent"
+        "group grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-md border border-muted-foreground/25 bg-muted/35 p-3 shadow-sm transition-colors",
+        "md:grid-cols-[2rem_minmax(0,1fr)_auto] md:items-center md:gap-4",
+        "hover:border-muted-foreground/45 hover:bg-muted/55 cursor-pointer",
+        isSelected && "border-muted-foreground/60 bg-muted/65"
       )}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       onClick={() => onSelect?.(item)}
     >
       {/* Icon */}
-      <div className="flex-shrink-0">
-        <Icon
-          className={cn(
-            "h-8 w-8",
-            isFolder ? "text-blue-500" : "text-gray-500"
-          )}
-        />
+      <div className="shrink-0 pt-0.5 sm:pt-0">
+        {isFolder ? (
+          <Folder className={iconClassName} />
+        ) : (
+          <FileTypeIcon fileName={item.name} className={iconClassName} />
+        )}
       </div>
 
       {/* File info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium truncate">{item.name}</span>
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="min-w-0 break-words text-sm font-medium leading-tight sm:text-base md:truncate">
+            {item.name}
+          </span>
           <PermissionBadge level={item.permissionLevel} showIcon={false} />
         </div>
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
           <span>{formatFileSize(item.size)}</span>
           <span>{formatDate(new Date(item.lastModified))}</span>
         </div>
@@ -159,8 +167,9 @@ export function FileItem({
       {/* Actions */}
       <div
         className={cn(
-          "flex items-center gap-1 transition-opacity",
-          isHovered ? "opacity-100" : "opacity-0"
+          "col-span-2 flex min-w-0 items-center justify-end gap-1 border-t border-muted-foreground/20 pt-2 pl-10 transition-opacity",
+          "md:col-span-1 md:shrink-0 md:border-t-0 md:pt-0 md:pl-0",
+          "opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
         )}
       >
         {/* Preview button for images and PDFs */}
@@ -174,6 +183,7 @@ export function FileItem({
               onPreview?.(item);
             }}
             title="Preview"
+            className="h-9 w-9"
           >
             <Eye className="h-4 w-4" />
           </Button>
@@ -189,8 +199,25 @@ export function FileItem({
               onDownload?.(item);
             }}
             title="Download"
+            className="h-9 w-9"
           >
             <Download className="h-4 w-4" />
+          </Button>
+        )}
+
+        {canEdit && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onMove?.(item);
+            }}
+            title="Move"
+            className="h-9 w-9"
+          >
+            <MoveRight className="h-4 w-4" />
           </Button>
         )}
 
@@ -204,6 +231,7 @@ export function FileItem({
               onRename?.(item);
             }}
             title="Rename"
+            className="h-9 w-9"
           >
             <Edit3 className="h-4 w-4" />
           </Button>
@@ -219,7 +247,7 @@ export function FileItem({
               onDelete?.(item);
             }}
             title="Delete"
-            className="text-destructive hover:text-destructive"
+            className="h-9 w-9 text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
           </Button>

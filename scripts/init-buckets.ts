@@ -6,7 +6,8 @@
 // Or: npm run init-buckets
 
 import { config } from "dotenv";
-config({ path: ".env.local" });
+config({ path: ".env" });
+config({ path: ".env.local", override: true });
 
 import { initializeBuckets } from "../src/services/s3Service";
 
